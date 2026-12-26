@@ -1,0 +1,12 @@
+title: Abraham Nash's website
+description: Medical doctor and computer scientist, working where AI meets health.
+url: https://abrahamnash.github.io
+permalink: /:categories/:year/:month/:day/:title.html
+future: true
+plugins: [jekyll-feed]
+exclude: [README.md]
+defaults:
+  - scope: { path: "", type: posts }
+    values: { layout: post }
+  - scope: { path: "", type: drafts }
+    values: { layout: post }

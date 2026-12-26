@@ -1,0 +1,11 @@
+---
+layout: default
+---
+<h1 class="site-title">{{ site.title | escape }}</h1>
+<hr>
+{% if site.categories.size > 0 %}<nav>{% assign topics = site.categories | sort %}{% for t in topics %}<a href="/topics.html#{{ t[0] | slugify }}">{{ t[0] | escape }}</a> {% endfor %}</nav>
+<hr>
+{% endif %}<ul class="posts">
+{% for p in site.posts %}<li><time>{{ p.date | date: "%Y %b %d" }}</time><h3><a href="{{ p.url }}">{{ p.title | escape }}</a></h3></li>
+{% else %}<li>First post coming soon.</li>
+{% endfor %}</ul>

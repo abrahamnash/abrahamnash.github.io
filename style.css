@@ -1,0 +1,44 @@
+/* Change the colours here. First block: light. Second block: dark. */
+:root      { color-scheme: light; --bg: #fff; --text: #222;    --strong: #000; --soft: #595959; --line: #cdcdcd; --box: #f5f5f5; }
+:root.dark { color-scheme: dark;  --bg: #000; --text: #e5e5e5; --strong: #fff; --soft: #a6a6a6; --line: #444;    --box: #1a1a1a; }
+
+* { box-sizing: border-box; }
+body { max-width: 760px; margin: auto; padding: 40px 15px; background: var(--bg); color: var(--text); font: 16px/1.8 Inter, system-ui, sans-serif; letter-spacing: .025em; overflow-wrap: break-word; }
+a { color: var(--strong); text-underline-offset: 3px; }
+h1, h2, h3 { color: var(--strong); line-height: 1.25; margin: 1.2em 0 .6em; font-weight: 600; }
+h1 { font-size: 2rem; }
+h2 { font-size: 1.6rem; }
+h3 { font-size: 1.3rem; }
+hr { height: 4px; margin: 24px 0; border: 0; background: var(--line); }
+:focus-visible { outline: 2px solid var(--strong); outline-offset: 3px; }
+
+/* sun and moon switch */
+.switch { display: flex; width: fit-content; margin-left: auto; align-items: center; gap: 4px; cursor: pointer; }
+.switch svg { width: 24px; height: 24px; fill: none; stroke: var(--strong); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.switch input { appearance: none; -webkit-appearance: none; width: 42px; height: 21px; margin: 0; border-radius: 30px; background: var(--strong); cursor: pointer; }
+.switch input::before { content: ""; display: block; width: 15px; height: 15px; margin: 3px; border-radius: 50%; background: var(--bg); transition: translate .2s; }
+.switch input:checked::before { translate: 21px; }
+
+/* home page */
+.site-title { text-align: center; margin: 72px 0 32px; }
+nav { text-align: center; }
+nav a { display: inline-block; min-width: 100px; padding: 8px 4px; text-decoration: none; }
+.posts { list-style: none; margin: 64px 0 0; padding: 0; }
+.posts li { margin-bottom: 30px; }
+.posts time { font-size: 14px; color: var(--soft); }
+.posts h3 { font-size: 24px; margin: 8px 0 0; font-weight: 700; }
+.posts a { text-decoration: none; }
+nav a:hover, .posts a:hover { text-decoration: underline; }
+h2 + .posts { margin-top: 0; }
+
+/* posts */
+.post-title { margin: 72px 0 8px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.under { display: flex; justify-content: space-between; margin: 0 0 72px; font-size: 14px; color: var(--soft); }
+img { display: block; max-width: 100%; height: auto; margin: auto; }
+blockquote { margin: 0 0 1em; padding: 0 1em; border-left: 4px solid var(--line); color: var(--soft); }
+code { background: var(--box); padding: .2em .4em; border-radius: 4px; font-size: .9em; letter-spacing: 0; }
+pre { background: var(--box); padding: .8em 1em; overflow-x: auto; border-radius: 4px; line-height: 1.5; }
+pre code { padding: 0; background: none; }
+table { width: 100%; border-collapse: collapse; margin: 1em 0; }
+th, td { border: 1px solid var(--line); padding: .6em .8em; text-align: left; }
+.footnotes { font-size: 14px; color: var(--soft); border-top: 1px solid var(--line); margin-top: 3em; }
