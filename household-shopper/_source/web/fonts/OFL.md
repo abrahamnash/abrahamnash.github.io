@@ -1,6 +1,6 @@
-Caprasimo and Hanken Grotesk, from the npm packages @fontsource/caprasimo 6.0.0 and @fontsource-variable/hanken-grotesk 6.0.1.
+Hedvig Letters Serif and Hanken Grotesk, from the npm packages @fontsource/hedvig-letters-serif 6.0.0 and @fontsource-variable/hanken-grotesk 6.0.1.
 
-Copyright 2023 The Caprasimo Project Authors (https://github.com/docrepair-fonts/caprasimo-fonts).
+Copyright 2023 The Hedvig Letters Project Authors (https://github.com/KanonFoundry/HedvigLetters)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:

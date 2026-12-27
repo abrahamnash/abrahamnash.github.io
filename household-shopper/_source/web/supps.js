@@ -66,10 +66,3 @@ function planSupps(found, h, o, changes = {}) {
   const all = Object.values(found).flat();
   return { meals: [], lines, options, local: [], missing, total: total(), limit: o.budget, over: o.budget > 0 && total() > o.budget, trimmed: [...new Set(trimmed)], checked: all.length, kept: all.filter(c => c.verdict !== "OK" || c.below.length).length };
 }
-// A brown glass jar for each supplement.
-const Jar = (() => {
-  const LOOK = { d3: ["#fbc531", "D3"], omega: ["#f28a2c", "EPA"], algae: ["#4fa56a", "DHA"], mag: ["#8fa9d8", "Mg"], multi: ["#d93a2b", "A–Z"], prenatal: ["#e58bbd", "Pre"], b12: ["#c2476f", "B12"], c: ["#f5a81c", "C"], zinc: ["#8fa9b8", "Zn"], probiotic: ["#8d3f8f", "Pro"], psyllium: ["#d1b777", "Fibre"] };
-  const pill = { oil: `<ellipse rx="13" ry="7.500" fill="#f5a81c"/><ellipse cx="-4" cy="-2.500" rx="5" ry="1.800" fill="#ffe08a"/>`, cap: `<rect x="-14" y="-6" width="28" height="12" rx="6" fill="#fffdf8"/><path d="M0 -6H8A6 6 0 0 1 8 6H0Z" fill="COL"/>` };
-  return k => { const [col, txt] = LOOK[k], p = (["omega", "algae", "d3"].includes(k) ? pill.oil : pill.cap).replace("COL", col);
-    return `<svg viewBox="0 0 130 190" aria-hidden="true"><ellipse cx="68" cy="176" rx="54" ry="9" fill="#2a07205c" opacity=".35"/><rect x="24" y="10" width="82" height="30" rx="7" fill="#fffdf8"/><path d="M36 15V35M48 15V35M60 15V35M72 15V35M84 15V35M95 15V35" stroke="#e0d9cc" stroke-width="3" stroke-linecap="round"/><path d="M30 40H100V48C113 53 117 62 117 74V156C117 168 110 175 98 175H32C20 175 13 168 13 156V74C13 62 17 53 30 48Z" fill="#8a4618"/><path d="M24 74C24 64 27 58 35 55V168C27 168 24 163 24 156Z" fill="#b8692c"/><rect x="13" y="78" width="104" height="72" fill="#fffdf8"/><rect x="13" y="78" width="104" height="15" fill="${col}"/><text x="65" y="131" text-anchor="middle" font-family="Capra,Georgia,serif" font-size="${txt.length > 3 ? 26 : txt.length > 2 ? 29 : 34}" fill="#3a0c2a">${txt}</text><g transform="translate(100 172) rotate(-18)">${p}</g><g transform="translate(76 178) rotate(12)">${p}</g></svg>`; };
-})();

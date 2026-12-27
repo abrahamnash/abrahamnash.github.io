@@ -6,7 +6,7 @@ from urllib.parse import urlparse
 ROOT = Path(__file__).resolve().parents[1]
 SKIP = {".git", "__pycache__"}
 FILES = [p for p in ROOT.rglob("*") if p.is_file() and not SKIP & set(p.relative_to(ROOT).parts)
-         and p.suffix != ".woff2" and p != ROOT / "docs/preview.png" and not p.name.startswith(("my-household", "my-basket"))]
+         and p.suffix not in {".woff2", ".webp"} and p != ROOT / "docs/preview.png" and not p.name.startswith(("my-household", "my-basket"))]
 TEXT = {".md", ".json", ".py", ".yml", ".js", ".html", ""}
 STDLIB_OK = {"__future__", "argparse", "datetime", "json", "re", "sys", "unicodedata", "functools", "pathlib", "urllib"}
 BANNED_CALLS = {"eval", "exec", "compile", "__import__", "open", "input", "breakpoint", "getattr", "globals", "vars"}
@@ -14,7 +14,7 @@ BANNED_ATTRS = {"system", "popen", "write_text", "write_bytes", "unlink", "rmdir
                 "import_module", "environ", "getenv", "home", "expanduser"}
 HOSTS = {"github.com", "claude.ai", "polyformproject.org", "www.canada.ca", "inspection.canada.ca", "recalls-rappels.canada.ca",
          "food-guide.canada.ca", "www.celiac.ca", "foodallergycanada.ca", "www.toronto.ca", "www.healthlinkbc.ca",
-         "goodnessme.ca", "lamoisson.com", "www.vitacost.com", "grasslandbeef.com", "example.com", "shop.example.com", "SHOP", "www.fda.gov", "www.epa.gov", "www.endocrine.org", "www.ul.com", "cdn.shopify.com", "scripts.sil.org", "openfontlicense.org", "ods.od.nih.gov", "abrahamnash.github.io"}
+         "goodnessme.ca", "lamoisson.com", "www.vitacost.com", "grasslandbeef.com", "example.com", "shop.example.com", "SHOP", "www.fda.gov", "www.epa.gov", "www.endocrine.org", "www.ul.com", "cdn.shopify.com", "scripts.sil.org", "openfontlicense.org", "ods.od.nih.gov", "abrahamnash.github.io", "stocksnap.io", "pxhere.com", "www.rawpixel.com", "creativecommons.org"}
 
 
 def rel(p):
@@ -73,12 +73,18 @@ class Security(unittest.TestCase):
     def test_the_two_fonts_are_the_published_ones(self):
         """People can't read a font file, so their fingerprints are fixed."""
         got = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in ROOT.rglob("*.woff2") if ".git" not in p.parts}
-        self.assertEqual(got, {"caprasimo.woff2": "6133327dfaa70b37879e42b0c4aa9aa5578088a2fa6c38d9f027dd0541c5f83b", "hanken-grotesk.woff2": "d13336905b9d4300fcc457ec86a8d1ae52b64ee16fa9e208c6e81e061af51c85"})
+        self.assertEqual(got, {"hanken-grotesk.woff2": "d13336905b9d4300fcc457ec86a8d1ae52b64ee16fa9e208c6e81e061af51c85", "hedvig-letters-serif.woff2": "ebeed4837936338f221655260bedbe599a015f2d31adbd3d02128d7fd3db83c4"})
 
-    def test_the_only_picture_is_a_picture(self):
-        pictures = [p for p in ROOT.rglob("*") if p.suffix.lower() in {".png", ".jpg", ".gif", ".webp", ".svg", ".ico"} and ".git" not in p.parts]
-        self.assertEqual([rel(p) for p in pictures], ["docs/preview.png"])
-        self.assertTrue(pictures[0].read_bytes().startswith(b"\x89PNG\r\n"))
+    def test_the_pictures_are_the_chosen_ones(self):
+        """Four public domain photos with fixed fingerprints, and one picture of the page for the README."""
+        got = {rel(p): p.read_bytes() for p in ROOT.rglob("*") if p.suffix.lower() in {".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".ico"} and ".git" not in p.parts}
+        self.assertTrue(got.pop("docs/preview.png").startswith(b"\x89PNG\r\n"))
+        self.assertEqual({k: hashlib.sha256(v).hexdigest() for k, v in got.items()}, {
+            "docs/photos/blueberries.webp": "42180119d7ad3163a6ebc9f0857deb88c5666c76b64260d902b9f121227d2bca",
+            "docs/photos/carrots.webp": "6bd27f06701b5d3db04179521cab41773a10565f4af215b6f5b022028b13b9cc",
+            "docs/photos/greens.webp": "577f3b673854a91542c7de05e2e5db58f46df4b835aecea387d75ebae9a22ea7",
+            "docs/photos/leeks.webp": "19d53bd7f05acb708d566d9ac71a3ea8e5ab344a363f57543d7efb661d8b55e8",
+        })
 
     def test_links_go_only_to_known_sites(self):
         for p in FILES:
@@ -115,11 +121,8 @@ class Security(unittest.TestCase):
         code = page.split("<script>")[1]
         self.assertEqual(code.count("fetch("), 1)  # one place talks to shops, and it sends only searchQuery(keys)
         self.assertIn('body: JSON.stringify({ query: searchQuery(keys) })', code)
-        self.assertIn("img-src https://cdn.shopify.com;", policy)
-        self.assertEqual(code.count("innerHTML"), 2)  # only the page's own drawings, never text from a shop
-        self.assertIn("li.innerHTML = Plates(m.id)", code)
-        self.assertIn("l.innerHTML = Jar(k)", code)
-        self.assertNotRegex(code, r"XMLHttpRequest|sendBeacon|WebSocket|EventSource|outerHTML|insertAdjacentHTML|document\.write|\beval\(|new Function|document\.cookie")
+        self.assertIn("img-src 'self' https://cdn.shopify.com;", policy)
+        self.assertNotRegex(code, r"innerHTML|XMLHttpRequest|sendBeacon|WebSocket|EventSource|outerHTML|insertAdjacentHTML|document\.write|\beval\(|new Function|document\.cookie")
         self.assertNotRegex(policy.split("script-src")[1].split(";")[0], r"unsafe|https?:")
         self.assertNotRegex(page, r"<(?:script|link|img|iframe)[^>]+(?:src|href)=[\"']?https?:")
 

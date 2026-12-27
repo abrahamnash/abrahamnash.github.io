@@ -120,24 +120,18 @@ function cart(shop, lines, p) {
   return box;
 }
 
-/* The table of plates */
-let served = "";
+/* What you'll cook */
+const COUNT = ["", "One dinner", "Two dinners", "Three dinners", "Four dinners", "Five dinners", "Six dinners", "Seven dinners", "Eight dinners", "Nine dinners", "Ten dinners"];
 function serve(meals, n) {
-  $("title").textContent = `${SPANS[n][0]} of good food, already in your cart.`; meals = meals.filter((m, i) => meals.indexOf(m) === i); // each dinner is drawn once
-  $("plates").classList.toggle("many", meals.length > 7); $("plates").classList.toggle("seven", meals.length > 5 && meals.length < 8);
-  const ids = meals.map(m => m.id), key = ids.join();
-  if (key === served) return; const before = served.split(","); served = key;
-  $("plates").replaceChildren(...meals.map((m, i) => { const li = el("li", null, before.includes(ids[i]) ? "" : "new"); li.innerHTML = Plates(m.id); li.append(el("span", m.name)); return li; }));
-}
-function jars() {
-  const picked = on("supps"); $("title").textContent = "Your supplements, checked and in your cart.";
-  $("plates").classList.toggle("some", picked.length > 0);
-  if (served !== "jars") $("plates").replaceChildren(...Object.keys(SUPPS).map(k => { const li = el("li", null, "new"), l = el("label"); l.htmlFor = "supps-" + k; l.innerHTML = Jar(k); l.append(el("span", SUPPS[k].label)); li.dataset.k = k; li.append(l); return li; }));
-  served = "jars"; for (const li of $("plates").children) li.classList.toggle("on", picked.includes(li.dataset.k));
+  meals = meals.filter((m, i) => meals.indexOf(m) === i); $("title").textContent = `${SPANS[n][0]} of good food, already in your cart.`;
+  const also = on("also").map(k => NAMES.also[k].toLowerCase()).join(" and ");
+  $("cooknote").textContent = `${COUNT[meals.length]}${n > 1 ? " that take turns" : ""}${also ? `, plus ${also} for every day` : ""}.`;
+  $("menu").replaceChildren(...meals.map(m => el("li", m.name)));
 }
 function preview() {
-  $("plates").classList.toggle("jars", supps()); if (supps()) { $("plates").classList.remove("many", "seven"); return jars(); } $("plates").classList.remove("some");
-  const h = household(), o = options(); serve(mealsFor(h).slice(0, o.dinners), o.span); }
+  if (supps()) { $("title").textContent = "Your supplements, checked and in your cart."; return; }
+  const h = household(), o = options(); serve(mealsFor(h).slice(0, o.dinners), o.span);
+}
 
 /* Remembering, only if asked */
 const FIELDS = ["people", "span", "dinners", "budget", "other", "country"], GROUPS = ["switches", "choices", "who", "also", "home"];
@@ -150,7 +144,7 @@ function setMode() {
   const m = mode(); if (m !== was) { budgets[was] = $("budget").value; $("budget").value = budgets[m]; was = m; }
   document.querySelectorAll("[data-mode]").forEach(e => { e.hidden = e.dataset.mode !== m; });
   $("who-" + m).append($("whobox")); $("wholabel").textContent = m === "supps" ? "Does any of this apply?" : "Who's at home"; $("lead").textContent = LEADS[m];
-  $("extralabel").textContent = m === "supps" ? "Other allergies and choices" : "Allergies, pregnancy, children and other choices"; $("slidelabel").textContent = m === "supps" ? "Budget" : `Budget for ${SPANS[$("span").value][1]}`; $("plates").setAttribute("aria-label", m === "supps" ? "Supplements" : "Dinners");
+  $("extralabel").textContent = m === "supps" ? "Other allergies and choices" : "Household items, other allergies, pregnancy and children"; $("slidelabel").textContent = m === "supps" ? "Budget" : `Budget for ${SPANS[$("span").value][1]}`; $("fields").classList.toggle("few", m === "supps");
 }
 function changed() {
   const s = +$("span").value; if (s !== span) { if (!supps()) $("budget").value = Math.round(num("budget", 30, 6000) * s / span / 10) * 10; span = s; } // a longer shop needs a bigger budget

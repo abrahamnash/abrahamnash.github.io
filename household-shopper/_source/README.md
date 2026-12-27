@@ -8,7 +8,7 @@ Say who's at home, what must be kept out and what you can spend. It plans the me
 
 **[Open Household Shopper](https://abrahamnash.github.io/household-shopper/)**
 
-[![Seven illustrated dinner plates above the form](docs/preview.png)](https://abrahamnash.github.io/household-shopper/)
+[![The welcome page, with fresh greens above a short form](docs/preview.png)](https://abrahamnash.github.io/household-shopper/)
 
 ## Two ways to use it
 
@@ -93,7 +93,7 @@ See [how it was tested](docs/TESTING.md) for the scores, the mistakes it made an
 | Folder | What it holds |
 | --- | --- |
 | `docs/` | The finished web page, and how everything was tested |
-| `web/` | The parts the page is built from: checker, planner, supplements, drawings, fonts |
+| `web/` | The parts the page is built from: checker, planner, supplements, fonts |
 | `skills/` | What Claude follows when you use the plugin |
 | `scripts/` | The checker the plugin runs, and its lists of allergens and food rules |
 | `tests/`, `evals/` | Safety tests, tricky labels and real shop listings |

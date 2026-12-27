@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.0
+
+- New welcome page with real garden photos, a calmer green look and plain labelled boxes instead of a sentence to fill in.
+- A list of the dinners the shop covers, and a short section on how it chooses.
+- Household items moved into the extra choices.
+
 ## 0.4.1
 
 - Buys enough for the whole period when a shop doesn't show the pack size, and says the size needs checking.
