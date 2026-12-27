@@ -68,7 +68,7 @@ const GOOD = [["organic", /\borganic\b/i, 1], ["grass-fed", /grass.?(fed|finishe
 const photoUrl = p => /^https:\/\/cdn\.shopify\.com\//.test(p.featuredImage?.url || "") ? p.featuredImage.url : "";
 function sizeOf(text, unit) {
   const t = text.replace(/,(?=\d{3})/g, "");
-  if (unit === "count") { const m = /(\d+)\s*(?:-|\s)?(?:count|ct|eggs|rolls?|double rolls?|pk|pack|large|pc|pieces)\b/i.exec(t); return m ? +m[1] : null; }
+  if (unit === "count") { const m = /(\d+)\s*(?:-|\s)?(?:(?:extra|double|mega|x|xl)[- ]?)*(?:count|ct|eggs?|rolls?|pk|pack|large|medium|pc|pieces|one|units?)\b/i.exec(t); return m ? +m[1] : null; }
   const multi = /(\d+)\s*[x×]\s*(\d+(?:\.\d+)?)\s*(kg|g|ml|l)\b/i.exec(t), F = { kg: 1000, g: 1, ml: 1, l: 1000, lb: 454, lbs: 454, oz: 28.35 };
   if (multi) return multi[1] * multi[2] * F[multi[3].toLowerCase()];
   const m = /(\d+(?:\.\d+)?)\s*(kg|g|ml|l)\b/i.exec(t) || /(\d+(?:\.\d+)?)\s*(?:fl\.?\s*)?(lbs?|oz)\b/i.exec(t);

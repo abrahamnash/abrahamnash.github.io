@@ -62,6 +62,12 @@ class Planner(unittest.TestCase):
             for link in p["links"]:
                 self.assertRegex(link, r"^https://[\w.]+/cart/\d+:\d+(,\d+:\d+)*\?storefront=true$")
 
+    def test_reads_pack_sizes(self):
+        code = "const fs=require('fs');const S=new Function(fs.readFileSync(process.argv[1],'utf8')+';return sizeOf')();console.log(JSON.stringify(JSON.parse(process.argv[2]).map(x=>S(...x))))"
+        asked = [["Hens, 6 Extra Large Eggs", "count"], ["Eggs, 12 one", "count"], ["Tissue, 12 Double Rolls", "count"], ["Oats, 32 oz (907 g)"], ["Beef - 1 lb."], ["Beans, 540ml"]]
+        r = subprocess.run(["node", "-e", code, str(ROOT / "web/shop.js"), json.dumps(asked)], capture_output=True, text=True)
+        self.assertEqual(json.loads(r.stdout), [6, 12, 12, 907, 454, 540], r.stderr)
+
     def test_budget_is_kept_or_flagged(self):
         for (h, o, _), p in zip(self.cases, self.out):
             self.assertAlmostEqual(p["total"], sum(x["price"] * x["n"] for x in p["lines"]), places=2)

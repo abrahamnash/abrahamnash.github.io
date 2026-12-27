@@ -69,8 +69,8 @@ input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--beet);curso
 .shop h3{font-size:clamp(27px,3vw,36px)}.shop header p{margin:4px 0 0;color:var(--soft)}
 .goods{display:grid;grid-template-columns:repeat(auto-fill,minmax(186px,1fr));gap:30px 22px;list-style:none;margin:0;padding:0}
 .goods li{display:flex;flex-direction:column}
-.pic{display:grid;place-items:center;aspect-ratio:1;background:var(--tile);border-radius:22px;box-shadow:inset 0 0 0 1.5px var(--line);overflow:hidden;padding:14px}
-.pic img{width:100%;height:100%;object-fit:contain}
+.pic{position:relative;aspect-ratio:1;background:var(--tile);border-radius:22px;box-shadow:inset 0 0 0 1.5px var(--line);overflow:hidden}
+.pic img{position:absolute;inset:14px;width:calc(100% - 28px);height:calc(100% - 28px);object-fit:contain}
 .goods a.nm{color:inherit;font-weight:600;line-height:1.3;margin:11px 0 3px;text-decoration:none;overflow-wrap:anywhere}.goods a.nm:hover{text-decoration:underline}
 .why{color:var(--leaf);font-size:15px;line-height:1.35}.why i{display:block;font-style:normal;color:var(--soft)}
 .buy{display:flex;align-items:center;gap:2px;margin-top:auto;padding-top:6px}.buy b{margin-right:auto;font-size:18px}
@@ -86,7 +86,7 @@ footer{padding:44px 0 120px;color:var(--soft);font-size:15.5px}footer p{max-widt
 @media(max-width:860px){.more,.bill,.market .wrap{grid-template-columns:minmax(0,1fr)}
 .plates{overflow-x:auto;scroll-snap-type:x mandatory;margin-inline:-20px;padding:4px 20px 10px;gap:14px;scrollbar-width:none}.plates li{flex:0 0 min(46vw,210px);scroll-snap-align:center}.plates.jars li{flex-basis:92px}
 .wrap{padding:0 20px}.table{padding:24px 0 140px}.order{border-radius:24px;padding:24px 20px 26px;margin-top:-118px}.say{line-height:1.95}.go .big{width:100%}}
-@media(max-width:460px){.goods{grid-template-columns:1fr 1fr;gap:26px 14px}.buy{flex-wrap:wrap}.buy b{flex:1 0 100%}.pic{border-radius:18px;padding:8px}.shop header .big{width:100%}.bar .left{display:none}.bar a{padding:4px 15px}}
+@media(max-width:460px){.goods{grid-template-columns:1fr 1fr;gap:26px 14px}.buy{flex-wrap:wrap}.buy b{flex:1 0 100%}.pic{border-radius:18px}.shop header .big{width:100%}.bar .left{display:none}.bar a{padding:4px 15px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
