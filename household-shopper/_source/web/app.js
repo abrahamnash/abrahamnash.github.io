@@ -8,7 +8,7 @@ const NAMES = {
   home: { dish: "Dish soap", laundry: "Laundry detergent", hand: "Hand soap", cleaner: "Cleaner", tp: "Toilet paper", towels: "Paper towels", storage: "Glass containers" },
   care: { 0: "Lowest cost", 1: "Balanced", 2: "Best quality" } };
 NAMES.supps = Object.fromEntries(Object.entries(SUPPS).map(([k, s]) => [k, s.label]));
-const WORDS = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven"];
+const SPANS = { 1: ["A week", "the week"], 2: ["Two weeks", "two weeks"], 4: ["A month", "the month"] };
 let found = null, asked = null, changes = {};
 
 function chips(id, type) {
@@ -42,7 +42,8 @@ function household() {
   if (who.includes("child")) h.people.push({ name: "Child", age: 1 }, { name: "Child", age: 4 });
   return h;
 }
-const options = () => ({ people: num("people", 1, 10), dinners: num("dinners", 1, 7), budget: num("budget", 30, 2000), care: +on("care")[0], breakfast: on("also").includes("breakfast"), lunch: on("also").includes("lunch"), home: on("home") });
+const weeks = () => (w => w === 4 ? 30 / 7 : w)(+$("span").value); // a month is 30 days
+const options = () => ({ people: num("people", 1, 10), span: +$("span").value, weeks: weeks(), dinners: Math.round(num("dinners", 1, 7) * weeks()), budget: num("budget", 30, 6000), care: +on("care")[0], breakfast: on("also").includes("breakfast"), lunch: on("also").includes("lunch"), home: on("home") });
 
 /* Filling the carts */
 async function ask(shop, keys) {
@@ -80,18 +81,25 @@ function photo(c) { const i = document.createElement("img"); i.alt = ""; i.loadi
 function show() {
   const { h, pillMode } = asked, o = { ...asked.o, budget: +$("slide").value, care: +on("care")[0] }, p = (pillMode ? planSupps : plan)(found, h, o, changes), by = Object.entries(carts(p.lines));
   $("result").hidden = false; $("slideout").textContent = cash(o.budget).replace(".00", "");
-  if (pillMode) preview(); else serve(p.meals.length ? p.meals : mealsFor(h).slice(0, o.dinners), o.dinners);
-  $("sum").textContent = pillMode ? `${cash(p.total)} in all` : `${cash(p.total)} for the week`;
+  if (pillMode) preview(); else serve(p.meals.length ? p.meals : mealsFor(h).slice(0, o.dinners), o.span);
+  $("sum").textContent = pillMode ? `${cash(p.total)} in all` : `${cash(p.total)} for ${SPANS[o.span][1]}`;
   $("sumnote").textContent = (p.over ? `That's ${cash(p.total - p.limit)} more than planned, and nothing cheaper passes. Take something out or raise the budget.` : `${cash(o.budget - p.total)} is left ${pillMode ? "for tax and delivery" : "for fresh vegetables, tax and delivery"}.`) + ` It read ${p.checked} products and kept out ${p.kept}.`;
   $("trim").textContent = p.trimmed.length ? "To fit the budget: " + p.trimmed.join(", ").toLowerCase() + "." : ""; $("trim").hidden = !p.trimmed.length;
   $("carts").replaceChildren(...by.map(([shop, lines]) => cart(shop, lines, p)));
   if (!p.lines.length) $("carts").append(el("p", "Nothing passed every check. Turn off a choice and try again."));
   $("fresh").replaceChildren(...p.local.map(f => el("li", f[0].toUpperCase() + f.slice(1))));
+  $("freshwhen").textContent = o.weeks > 1 ? "Buy these each week, as they won't keep." : "";
+  const later = p.lines.filter(l => l.later > 0), cost = later.reduce((t, l) => t + l.c.price * l.later, 0);
+  $("topup").hidden = !later.length;
+  if (later.length) {
+    $("topuptext").textContent = `Some chilled food won't keep for a month, so the carts above hold the first two weeks. The rest is about ${cash(cost)}, already counted in your total: ${later.map(l => `${l.later} × ${NEEDS[l.key].label.toLowerCase()}`).join(", ")}. Open this then, or save the link now.`;
+    $("topuplinks").replaceChildren(...Object.entries(carts(later)).map(([shop, ls]) => out(`Open the top-up at ${SHOPS[shop].name}`, cartLink(shop, ls, "later"), "big")));
+  }
   $("freshbox").hidden = pillMode; $("carebox").hidden = !pillMode;
   if (pillMode) $("care-list").replaceChildren(...Object.keys(found).map(k => { const s = SUPPS[k], li = el("li"); li.append(el("strong", s.label + ". "), s.care + " "); if (s.more) li.append(out("Official fact sheet", s.more)); return li; }), el("li", "Tell your doctor and pharmacist everything you take, and stop and ask before any surgery."));
   $("missbox").hidden = !p.missing.length;
   $("miss").replaceChildren(...p.missing.map(m => { const li = el("li"); li.append(el("strong", m.label + ". "), m.why + " "); if (m.url) li.append(out("See the closest one", m.url)); return li; }));
-  $("bar").hidden = !p.lines.length; $("barsum").textContent = cash(p.total); $("barleft").textContent = p.over ? "over budget" : "in your carts";
+  $("bar").hidden = !p.lines.length; $("barsum").textContent = cash(p.lines.reduce((t, l) => t + l.c.price * l.n, 0)); $("barleft").textContent = p.over ? "over budget" : "in your carts";
   $("barlinks").replaceChildren(by.length === 1 ? out("Open my cart", cartLink(...by[0])) : (() => { const a = el("a", `See ${by.length} carts`); a.href = "#carts"; return a; })());
 }
 function out(text, href, cls) { const a = el("a", text, cls); a.href = href; a.target = "_blank"; a.rel = "noopener noreferrer"; return a; }
@@ -101,7 +109,7 @@ function cart(shop, lines, p) {
   top.append(words, out("Open this cart", cartLink(shop, lines), "big")); box.append(top, list);
   for (const l of lines) {
     const li = el("li"), pic = el("div", null, "pic"), buy = el("div", null, "buy"), why = el("div", l.c.good.slice(0, 2).join(", ").replace(/^./, x => x.toUpperCase()), "why"), alt = p.options[l.key];
-    if (l.c.img) pic.append(photo(l.c)); if (l.c.note) why.append(el("i", l.c.note));
+    if (l.c.img) pic.append(photo(l.c)); const note = [l.c.note, !asked.pillMode && asked.o.weeks > 1 && FREEZE.includes(l.key) ? "Freeze what you won't cook in a day or two." : ""].filter(Boolean).join(" "); if (note) why.append(el("i", note));
     const b = (t, say, f, cls) => { const x = el("button", t, cls); x.type = "button"; x.setAttribute("aria-label", say); x.onclick = () => { const at = `${l.key}|${t}`; f(); show(); document.querySelector(`[data-at="${at}"]`)?.focus({ preventScroll: true }); }; x.dataset.at = `${l.key}|${t}`; return x; };
     const setN = n => { (changes.n ??= {})[l.key] = n; };
     buy.append(el("b", cash(l.c.price * l.n)), b("−", l.n > 1 ? "One fewer " + l.c.name : "Take out " + l.c.name, () => setN(l.n - 1)), el("span", l.n), b("+", "One more " + l.c.name, () => setN(l.n + 1)));
@@ -115,7 +123,9 @@ function cart(shop, lines, p) {
 /* The table of plates */
 let served = "";
 function serve(meals, n) {
-  const ids = meals.map((m, i) => m.id + i), key = ids.join(); $("title").textContent = `${WORDS[n]} good dinner${n > 1 ? "s" : ""}, already in your cart.`;
+  $("title").textContent = `${SPANS[n][0]} of good food, already in your cart.`; meals = meals.filter((m, i) => meals.indexOf(m) === i); // each dinner is drawn once
+  $("plates").classList.toggle("many", meals.length > 7); $("plates").classList.toggle("seven", meals.length > 5 && meals.length < 8);
+  const ids = meals.map(m => m.id), key = ids.join();
   if (key === served) return; const before = served.split(","); served = key;
   $("plates").replaceChildren(...meals.map((m, i) => { const li = el("li", null, before.includes(ids[i]) ? "" : "new"); li.innerHTML = Plates(m.id); li.append(el("span", m.name)); return li; }));
 }
@@ -126,23 +136,24 @@ function jars() {
   served = "jars"; for (const li of $("plates").children) li.classList.toggle("on", picked.includes(li.dataset.k));
 }
 function preview() {
-  $("plates").classList.toggle("jars", supps()); if (supps()) return jars(); $("plates").classList.remove("some");
-  const h = household(), n = num("dinners", 1, 7), all = mealsFor(h); serve(Array.from({ length: n }, (_, i) => all[i % all.length]), n); }
+  $("plates").classList.toggle("jars", supps()); if (supps()) { $("plates").classList.remove("many", "seven"); return jars(); } $("plates").classList.remove("some");
+  const h = household(), o = options(); serve(mealsFor(h).slice(0, o.dinners), o.span); }
 
 /* Remembering, only if asked */
-const FIELDS = ["people", "dinners", "budget", "other", "country"], GROUPS = ["switches", "choices", "who", "also", "home"];
+const FIELDS = ["people", "span", "dinners", "budget", "other", "country"], GROUPS = ["switches", "choices", "who", "also", "home"];
 function save() { try { if (!$("keep").checked) return localStorage.removeItem("shopper"); localStorage.setItem("shopper", JSON.stringify({ f: Object.fromEntries(FIELDS.map(f => [f, $(f).value])), g: Object.fromEntries(GROUPS.map(g => [g, on(g)])) })); } catch (e) { /* storage is off, so nothing is kept */ } }
 try { const s = JSON.parse(localStorage.getItem("shopper")); if (s) { $("keep").checked = true; for (const f of FIELDS) if (typeof s.f?.[f] === "string") $(f).value = s.f[f]; for (const g of GROUPS) document.querySelectorAll(`input[name=${g}]`).forEach(i => { i.checked = (s.g?.[g] || []).includes(i.value); }); } } catch (e) { /* start fresh */ }
 
 const LEADS = { food: $("lead").textContent, supps: "Pick what you take. It finds the products, checks the strength, the label and your allergies, then fills your carts." }, budgets = { food: 250, supps: 100 };
-let was = "food";
+let was = "food", span = 1;
 function setMode() {
   const m = mode(); if (m !== was) { budgets[was] = $("budget").value; $("budget").value = budgets[m]; was = m; }
   document.querySelectorAll("[data-mode]").forEach(e => { e.hidden = e.dataset.mode !== m; });
   $("who-" + m).append($("whobox")); $("wholabel").textContent = m === "supps" ? "Does any of this apply?" : "Who's at home"; $("lead").textContent = LEADS[m];
-  $("extralabel").textContent = m === "supps" ? "Other allergies and choices" : "Allergies, pregnancy, children and other choices"; $("slidelabel").textContent = m === "supps" ? "Budget" : "Budget for the week"; $("plates").setAttribute("aria-label", m === "supps" ? "Supplements" : "This week's dinners");
+  $("extralabel").textContent = m === "supps" ? "Other allergies and choices" : "Allergies, pregnancy, children and other choices"; $("slidelabel").textContent = m === "supps" ? "Budget" : `Budget for ${SPANS[$("span").value][1]}`; $("plates").setAttribute("aria-label", m === "supps" ? "Supplements" : "Dinners");
 }
 function changed() {
+  const s = +$("span").value; if (s !== span) { if (!supps()) $("budget").value = Math.round(num("budget", 30, 6000) * s / span / 10) * 10; span = s; } // a longer shop needs a bigger budget
   setMode(); $("okrow").hidden = !needsOk();
   const u = others().unsure; $("otherNote").textContent = u.length ? u.join(" ") : "Separate foods with commas.";
   if (!$("result").hidden) { $("status").textContent = "You changed something. Fill the carts again to update them."; $("result").hidden = $("bar").hidden = true; }
@@ -152,4 +163,4 @@ document.querySelectorAll("[data-by]").forEach(b => { b.onclick = () => { const 
 $("house").addEventListener("input", changed); $("keep").addEventListener("change", save);
 $("house").addEventListener("submit", e => { e.preventDefault(); fill(); });
 $("slide").addEventListener("input", show); $("care").addEventListener("input", show);
-changed();
+span = +$("span").value; changed();

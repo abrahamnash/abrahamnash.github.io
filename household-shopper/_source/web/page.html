@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 {{CSP}}
 <title>Household Shopper</title>
-<meta name="description" content="A week of functional medicine dinners, checked for your allergies and budget, already in real shop carts. Canada and USA.">
+<meta name="description" content="A week, two weeks or a month of functional medicine groceries, checked for your allergies and budget, already in real shop carts. Canada and USA.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 {{FONTS}}
@@ -76,6 +76,9 @@ input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--beet);curso
 .buy{display:flex;align-items:center;gap:2px;margin-top:auto;padding-top:6px}.buy b{margin-right:auto;font-size:18px}
 .buy button,.swap{min-width:44px;height:44px;border:0;background:none;color:var(--beet);font:600 22px/1 "Hanken",sans-serif;border-radius:22px;cursor:pointer;padding:0}.buy button:hover{background:var(--table)}.buy span{min-width:20px;text-align:center;font-weight:700}
 .swap{font-size:15.5px;text-align:left;width:max-content;text-decoration:underline;text-underline-offset:3px}
+.topup{margin-top:56px;padding-top:26px;border-top:3px solid var(--table2)}.topup h3{font-size:clamp(27px,3vw,36px)}.topup p{margin:8px 0 0;max-width:64ch}#topuplinks{display:flex;flex-wrap:wrap;gap:12px;margin-top:18px}
+.weekly{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:14px 0 0}.step.small input{font-weight:700}
+.plates.many{flex-wrap:wrap;row-gap:26px}.plates.many li{flex:0 0 calc(20% - 15px)}.plates.seven{gap:14px}.plates.seven span{font-size:15px}
 .market{background:var(--table);margin-top:72px;padding:52px 0 56px}.market .wrap{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:36px 64px}
 .market h2{font-size:clamp(28px,3.4vw,40px);margin-bottom:10px}.market .hint{color:inherit}
 .market ul{margin:18px 0 0;padding:0;list-style:none}#fresh{display:flex;flex-wrap:wrap;gap:2px 26px;font:400 clamp(20px,2vw,25px)/1.5 "Capra",Georgia,serif}#miss li,#care-list li{margin-bottom:14px}#miss a,#care-list a{color:inherit}
@@ -84,7 +87,7 @@ footer{padding:44px 0 120px;color:var(--soft);font-size:15.5px}footer p{max-widt
 .bar a{display:flex;align-items:center;min-height:48px;padding:4px 22px;border-radius:24px;background:var(--table);color:var(--ink);font-weight:700;text-decoration:none;text-align:center;line-height:1.2}
 @media (prefers-color-scheme:dark){.bar{background:#0f040b;color:var(--ink)}}
 @media(max-width:860px){.more,.bill,.market .wrap{grid-template-columns:minmax(0,1fr)}
-.plates{overflow-x:auto;scroll-snap-type:x mandatory;margin-inline:-20px;padding:4px 20px 10px;gap:14px;scrollbar-width:none}.plates li{flex:0 0 min(46vw,210px);scroll-snap-align:center}.plates.jars li{flex-basis:92px}
+.plates{overflow-x:auto;scroll-snap-type:x mandatory;margin-inline:-20px;padding:4px 20px 10px;gap:14px;scrollbar-width:none}.plates.many{flex-wrap:nowrap}.plates li,.plates.many li{flex:0 0 min(46vw,210px);scroll-snap-align:center}.plates.jars li{flex-basis:92px}
 .wrap{padding:0 20px}.table{padding:24px 0 140px}.order{border-radius:24px;padding:24px 20px 26px;margin-top:-118px}.say{line-height:1.95}.go .big{width:100%}}
 @media(max-width:460px){.goods{grid-template-columns:1fr 1fr;gap:26px 14px}.buy{flex-wrap:wrap}.buy b{flex:1 0 100%}.pic{border-radius:18px}.shop header .big{width:100%}.bar .left{display:none}.bar a{padding:4px 15px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;scroll-behavior:auto!important}}
@@ -95,15 +98,15 @@ footer{padding:44px 0 120px;color:var(--soft);font-size:15.5px}footer p{max-widt
 <form id="house" autocomplete="off">
 <div class="table"><div class="wrap">
   <div class="mode" role="radiogroup" aria-label="What to shop for"><label><input type="radio" name="mode" id="mode-food" value="food" checked><span>Food</span></label><label><input type="radio" name="mode" id="mode-supps" value="supps"><span>Supplements</span></label></div>
-  <h1 id="title">Five good dinners, already in your cart.</h1>
+  <h1 id="title">A week of good food, already in your cart.</h1>
   <p class="lead" id="lead">Healthy food chosen the functional medicine way. You say what you need. It finds the groceries, reads the labels and fills your carts.</p>
-  <ul class="plates" id="plates" tabindex="0" aria-label="This week's dinners"></ul>
+  <ul class="plates" id="plates" tabindex="0" aria-label="Dinners"></ul>
 </div></div>
 <div class="wrap"><div class="order">
   <p class="say"><span data-mode="food"><label for="people">We're feeding</label> <span class="step"><button type="button" data-for="people" data-by="-1" aria-label="One person fewer">−</button><input type="number" id="people" min="1" max="10" value="2" inputmode="numeric"><button type="button" data-for="people" data-by="1" aria-label="One person more">+</button></span>
-  for <span class="step"><button type="button" data-for="dinners" data-by="-1" aria-label="One dinner fewer">−</button><input type="number" id="dinners" min="1" max="7" value="5" inputmode="numeric" aria-label="Dinners"><button type="button" data-for="dinners" data-by="1" aria-label="One dinner more">+</button></span> dinners
+  for <select id="span" aria-label="How long to shop for"><option value="1">a week</option><option value="2">two weeks</option><option value="4">a month</option></select>
   in</span><span data-mode="supps">We shop in</span> <select id="country" aria-label="Country"><option value="CA">Canada</option><option value="US">the USA</option></select>
-  <label for="budget">with about</label> <span class="step money"><button type="button" data-for="budget" data-by="-10" aria-label="Spend 10 dollars less">−</button><span aria-hidden="true">$</span><input type="number" id="budget" min="30" max="2000" step="1" value="250" inputmode="numeric"><button type="button" data-for="budget" data-by="10" aria-label="Spend 10 dollars more">+</button></span> <span data-mode="food">for the week.</span><span data-mode="supps">to spend.</span></p>
+  <label for="budget">with about</label> <span class="step money"><button type="button" data-for="budget" data-by="-10" aria-label="Spend 10 dollars less">−</button><span aria-hidden="true">$</span><input type="number" id="budget" min="30" max="6000" step="1" value="250" inputmode="numeric"><button type="button" data-for="budget" data-by="10" aria-label="Spend 10 dollars more">+</button></span> to spend.</p>
   <fieldset data-mode="supps"><legend>What do you take?</legend><div class="chips" id="supps"></div><p class="hint">Pick only what you already take, or what your clinician suggested. Iron, iodine and herbs aren't here, because they need a blood test or a professional first.</p></fieldset>
   <div data-mode="supps" id="who-supps"></div>
   <label class="tick" id="okrow" hidden><input type="checkbox" id="okayed"> <span>A doctor, midwife or pharmacist has okayed these for me</span></label>
@@ -114,7 +117,7 @@ footer{padding:44px 0 120px;color:var(--soft);font-size:15.5px}footer p{max-widt
       <label class="lab" for="other">Any other allergy</label><input type="text" id="other" placeholder="kiwi, celery"><p class="hint" id="otherNote"></p></div>
     <div><div id="who-food"><fieldset id="whobox"><legend id="wholabel">Who's at home</legend><div class="chips" id="who"></div></fieldset></div>
       <fieldset><legend>Would rather not eat</legend><div class="chips" id="choices"></div></fieldset>
-      <fieldset data-mode="food"><legend>Also cover</legend><div class="chips" id="also"></div></fieldset></div>
+      <fieldset data-mode="food"><legend>Meals to cover</legend><div class="chips" id="also"></div><p class="weekly"><label for="dinners">Dinners at home each week</label> <span class="step small"><button type="button" data-for="dinners" data-by="-1" aria-label="One dinner fewer">−</button><input type="number" id="dinners" min="1" max="7" value="7" inputmode="numeric"><button type="button" data-for="dinners" data-by="1" aria-label="One dinner more">+</button></span></p></fieldset></div>
   </div><label class="tick"><input type="checkbox" id="keep"> <span>Remember my choices on this device</span></label></details>
   <div class="go"><button type="submit" class="big" id="go">Fill my carts</button><p id="status" role="status" aria-live="polite">You pay at the shop. Nothing is ordered here.</p></div>
   <div class="basket" id="basket" hidden aria-hidden="true"></div>
@@ -126,8 +129,9 @@ footer{padding:44px 0 120px;color:var(--soft);font-size:15.5px}footer p{max-widt
   <div><label class="slide" for="slide"><span id="slidelabel">Budget for the week</span><output id="slideout" for="slide"></output></label><input type="range" id="slide" min="40" max="600" step="5"><div class="chips" id="care" role="radiogroup" aria-label="Where the money goes"></div></div></div>
   <p class="hint" id="trim"></p>
   <div id="carts"></div>
+  <div class="topup" id="topup" hidden><h3>Two weeks later</h3><p id="topuptext"></p><p id="topuplinks"></p></div>
 </div></section>
-<section class="market"><div class="wrap"><div id="carebox" hidden><h2>Before you take them</h2><ul id="care-list"></ul></div><div id="freshbox"><h2>Pick up fresh</h2><p class="hint">Get these from a market, or your usual delivery. Organic matters most for berries, leafy greens, peppers and apples.</p><ul id="fresh"></ul></div><div id="missbox"><h2>Left out</h2><ul id="miss"></ul></div></div></section>
+<section class="market"><div class="wrap"><div id="carebox" hidden><h2>Before you take them</h2><ul id="care-list"></ul></div><div id="freshbox"><h2>Pick up fresh</h2><p class="hint"><span id="freshwhen"></span> Get these from a market, or your usual delivery. Organic matters most for berries, leafy greens, peppers and apples.</p><ul id="fresh"></ul></div><div id="missbox"><h2>Left out</h2><ul id="miss"></ul></div></div></section>
 </div>
 </main>
 <footer><div class="wrap">

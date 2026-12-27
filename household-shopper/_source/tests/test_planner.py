@@ -12,7 +12,7 @@ const g=S.makeGate(d.a,d.l,d.p,d.w);
 console.log(JSON.stringify(d.cases.map(([h,o,noise])=>{const keys=S.searches(h,o),f={};
  for(const k of keys)f[k]=d.items.filter(x=>S.SHOPS[x.shop].country===h.country&&(x.key===k||noise)).map(x=>S.consider(g,h,k,x.shop,x.node,'2026-12-27')).filter(Boolean);
  const p=S.plan(f,h,o);
- return {keys,total:p.total,limit:p.limit,over:p.over,meals:p.meals.map(m=>m.id),lines:p.lines.map(l=>({key:l.key,n:l.n,id:l.c.id,shop:l.c.shop,price:l.c.price,note:l.c.note})),links:Object.entries(S.carts(p.lines)).map(([s,l])=>S.cartLink(s,l)),query:S.searchQuery(keys)}})));
+ return {keys,total:p.total,limit:p.limit,over:p.over,meals:p.meals.map(m=>m.id),lines:p.lines.map(l=>({key:l.key,n:l.n,later:l.later,id:l.c.id,shop:l.c.shop,price:l.c.price,note:l.c.note})),links:Object.entries(S.carts(p.lines)).map(([s,l])=>S.cartLink(s,l)),query:S.searchQuery(keys)}})));
 """
 EVERYTHING = json.loads((ROOT / "evals/shop_listings.json").read_text(encoding="utf-8"))["items"]
 LISTINGS = [x for x in EVERYTHING if not x["node"]["handle"].startswith("supp")]
@@ -30,7 +30,7 @@ class Planner(unittest.TestCase):
             sw = rng.sample([*L.SWITCHES, *L.CHOICES], rng.randint(0, 4))
             h = {"country": rng.choice(["CA", "US"]), "switches": sw,
                  "people": [{"name": "You", "age": 30, "allergies": rng.choice([[], [], ["kiwi"], ["celery"]]), "life_stage": rng.choice([[], ["pregnant"]])}]}
-            o = {"people": rng.randint(1, 5), "dinners": rng.randint(1, 7), "budget": rng.choice([40, 120, 200, 400]), "care": rng.randint(0, 2),
+            o = {"people": rng.randint(1, 5), "weeks": rng.choice([1, 2, 30 / 7]), "dinners": rng.randint(1, 30), "budget": rng.choice([40, 120, 200, 400, 1200]), "care": rng.randint(0, 2),
                  "breakfast": rng.random() < .7, "lunch": rng.random() < .7, "home": rng.sample(["dish", "laundry", "tp"], rng.randint(0, 3))}
             cls.cases.append((h, o, rng.random() < .3))
         data = {"a": L.ALLERGENS, "l": L.LIFE, "p": L.PLAIN, "w": sorted(L.LABEL_WORDS), "cases": cls.cases, "items": LISTINGS}
@@ -62,6 +62,23 @@ class Planner(unittest.TestCase):
             for link in p["links"]:
                 self.assertRegex(link, r"^https://[\w.]+/cart/\d+:\d+(,\d+:\d+)*\?storefront=true$")
 
+    def test_only_food_that_spoils_is_topped_up_and_only_in_a_month(self):
+        later = {(x["key"], round(o["weeks"])) for (h, o, _), p in zip(self.cases, self.out) for x in p["lines"] if x["later"]}
+        self.assertLessEqual({k for k, _ in later}, {"eggs", "yogurt", "tofu"})
+        self.assertIn("eggs", {k for k, _ in later})
+        self.assertEqual({w for _, w in later}, {4})
+
+    def test_a_longer_shop_buys_more(self):
+        def cost(weeks, dinners):
+            h = {"country": "CA", "switches": [], "people": [{"name": "You", "age": 30}]}
+            o = {"people": 2, "weeks": weeks, "dinners": dinners, "budget": 5000, "care": 1, "breakfast": True, "lunch": True, "home": ["tp"]}
+            data = {"a": L.ALLERGENS, "l": L.LIFE, "p": L.PLAIN, "w": sorted(L.LABEL_WORDS), "cases": [(h, o, False)], "items": LISTINGS}
+            return json.loads(subprocess.run(["node", "-e", RUN, str(ROOT / "web")], input=json.dumps(data), capture_output=True, text=True).stdout)[0]["total"]
+        week, two, month = cost(1, 7), cost(2, 14), cost(30 / 7, 30)
+        self.assertLess(week * 1.2, two)
+        self.assertLess(two * 1.5, month)
+        self.assertLess(month, week * 4.3)
+
     def test_reads_pack_sizes(self):
         code = "const fs=require('fs');const S=new Function(fs.readFileSync(process.argv[1],'utf8')+';return sizeOf')();console.log(JSON.stringify(JSON.parse(process.argv[2]).map(x=>S(...x))))"
         asked = [["Hens, 6 Extra Large Eggs", "count"], ["Eggs, 12 one", "count"], ["Tissue, 12 Double Rolls", "count"], ["Oats, 32 oz (907 g)"], ["Beef - 1 lb."], ["Beans, 540ml"]]
@@ -70,7 +87,7 @@ class Planner(unittest.TestCase):
 
     def test_budget_is_kept_or_flagged(self):
         for (h, o, _), p in zip(self.cases, self.out):
-            self.assertAlmostEqual(p["total"], sum(x["price"] * x["n"] for x in p["lines"]), places=2)
+            self.assertAlmostEqual(p["total"], sum(x["price"] * (x["n"] + x["later"]) for x in p["lines"]), places=2)
             self.assertEqual(p["over"], p["total"] > o["budget"] * .8)
 
     def test_shops_are_never_told_about_allergies(self):

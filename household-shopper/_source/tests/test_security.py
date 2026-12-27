@@ -6,7 +6,7 @@ from urllib.parse import urlparse
 ROOT = Path(__file__).resolve().parents[1]
 SKIP = {".git", "__pycache__"}
 FILES = [p for p in ROOT.rglob("*") if p.is_file() and not SKIP & set(p.relative_to(ROOT).parts)
-         and p.suffix != ".woff2" and not p.name.startswith(("my-household", "my-basket"))]
+         and p.suffix != ".woff2" and p != ROOT / "docs/preview.png" and not p.name.startswith(("my-household", "my-basket"))]
 TEXT = {".md", ".json", ".py", ".yml", ".js", ".html", ""}
 STDLIB_OK = {"__future__", "argparse", "datetime", "json", "re", "sys", "unicodedata", "functools", "pathlib", "urllib"}
 BANNED_CALLS = {"eval", "exec", "compile", "__import__", "open", "input", "breakpoint", "getattr", "globals", "vars"}
@@ -14,7 +14,7 @@ BANNED_ATTRS = {"system", "popen", "write_text", "write_bytes", "unlink", "rmdir
                 "import_module", "environ", "getenv", "home", "expanduser"}
 HOSTS = {"github.com", "claude.ai", "polyformproject.org", "www.canada.ca", "inspection.canada.ca", "recalls-rappels.canada.ca",
          "food-guide.canada.ca", "www.celiac.ca", "foodallergycanada.ca", "www.toronto.ca", "www.healthlinkbc.ca",
-         "goodnessme.ca", "lamoisson.com", "www.vitacost.com", "grasslandbeef.com", "example.com", "shop.example.com", "SHOP", "www.fda.gov", "www.epa.gov", "www.endocrine.org", "www.ul.com", "cdn.shopify.com", "scripts.sil.org", "openfontlicense.org", "ods.od.nih.gov"}
+         "goodnessme.ca", "lamoisson.com", "www.vitacost.com", "grasslandbeef.com", "example.com", "shop.example.com", "SHOP", "www.fda.gov", "www.epa.gov", "www.endocrine.org", "www.ul.com", "cdn.shopify.com", "scripts.sil.org", "openfontlicense.org", "ods.od.nih.gov", "abrahamnash.github.io"}
 
 
 def rel(p):
@@ -71,9 +71,14 @@ class Security(unittest.TestCase):
                 self.assertFalse(unicodedata.category(c) in {"Cc", "Cf", "Co", "Cn"}, f"{rel(p)}: hidden character U+{ord(c):04X} at {i}")
 
     def test_the_two_fonts_are_the_published_ones(self):
-        """Fonts are the only files here that people can't read, so their fingerprints are fixed."""
+        """People can't read a font file, so their fingerprints are fixed."""
         got = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in ROOT.rglob("*.woff2") if ".git" not in p.parts}
         self.assertEqual(got, {"caprasimo.woff2": "6133327dfaa70b37879e42b0c4aa9aa5578088a2fa6c38d9f027dd0541c5f83b", "hanken-grotesk.woff2": "d13336905b9d4300fcc457ec86a8d1ae52b64ee16fa9e208c6e81e061af51c85"})
+
+    def test_the_only_picture_is_a_picture(self):
+        pictures = [p for p in ROOT.rglob("*") if p.suffix.lower() in {".png", ".jpg", ".gif", ".webp", ".svg", ".ico"} and ".git" not in p.parts]
+        self.assertEqual([rel(p) for p in pictures], ["docs/preview.png"])
+        self.assertTrue(pictures[0].read_bytes().startswith(b"\x89PNG\r\n"))
 
     def test_links_go_only_to_known_sites(self):
         for p in FILES:

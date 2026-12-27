@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.0
+
+- Shop for a week, two weeks or a month instead of a number of dinners.
+- A month's shop has a top-up cart for food that won't keep.
+
 ## 0.3.0
 
 - New look, with an illustrated plate for each dinner and real product photos.

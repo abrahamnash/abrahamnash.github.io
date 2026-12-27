@@ -54,6 +54,8 @@ const MEALS = [
   { id: "quinoa", name: "Quinoa, black bean and sweet potato bowls", use: { quinoa: 50, blackbeans: 130, seeds: 10 }, fresh: ["sweet potatoes", "kale", "avocados"], out: [] },
   { id: "beans", name: "Two-bean chili with peppers", use: { blackbeans: 130, whitebeans: 130, tomatoes: 200 }, fresh: ["onions", "bell peppers", "kale"], out: [] } ];
 const DAILY = { breakfast: { use: { oats: 200, eggs: 4, yogurt: 400, berries: 250, seeds: 50, flax: 50 }, fresh: ["apples"] }, lunch: { use: { chickpeas: 200, lentils: 60, oil: 90 }, fresh: ["salad leaves", "carrots", "cucumbers"] } };
+// These don't keep for a month, so a long shop buys two weeks now and tops up later.
+const CHILLED = ["eggs", "yogurt", "tofu"], FREEZE = ["beef", "chicken"], KEEPS = 2;
 const OPTIONAL = ["flax", "berries", "seeds", "yogurt"];
 
 // What functional medicine shoppers leave out. These are standards, not safety rules, so they never override the gate.
@@ -121,12 +123,17 @@ function amounts(meals, o, h) {
   const need = {}, fresh = new Set(), add = (use, times) => { for (const [k, g] of Object.entries(use)) { need[k] = (need[k] || 0) + g * o.people * times; } };
   for (const m of meals) { add(m.use, 1); m.fresh.forEach(f => fresh.add(f)); }
   add({ oil: 15 * meals.length }, 1);
-  for (const d of ["breakfast", "lunch"]) if (o[d]) { add(DAILY[d].use, 1); DAILY[d].fresh.forEach(f => fresh.add(f)); }
+  for (const d of ["breakfast", "lunch"]) if (o[d]) { add(DAILY[d].use, o.weeks); DAILY[d].fresh.forEach(f => fresh.add(f)); }
   ruledOut(h).forEach(k => delete need[k]);
-  for (const k of o.home) need[k] = NEEDS[k].g * o.people;
+  for (const k of o.home) need[k] = NEEDS[k].g * o.people * o.weeks;
   return { need, fresh: [...fresh] };
 }
-const packs = (c, want) => c.size ? Math.min(12, Math.max(1, Math.ceil(want / c.size - .15))) : 1;
+const packs = (c, want) => c.size ? Math.min(40, Math.max(1, Math.ceil(want / c.size - .15))) : 1;
+// How many to buy now, and how many to top up after two weeks.
+function split(k, c, want, weeks) {
+  if (!CHILLED.includes(k) || weeks <= KEEPS) return [packs(c, want), 0];
+  const now = packs(c, want * KEEPS / weeks); return [now, Math.max(0, packs(c, want) - now)];
+}
 // care: 0 lowest cost, 1 balanced, 2 best quality
 const worth = (c, want, care) => c.price * packs(c, want) * Math.max(.35, 1 - [0, .18, .34][care] * c.score) + (c.size ? 0 : 1);
 
@@ -148,9 +155,10 @@ function planWith(found, h, o, changes, skip) {
   const ok = {}, held = {};
   for (const [k, list] of Object.entries(found)) { ok[k] = list.filter(c => c.verdict === "OK" && !c.below.length && !(changes.drop || []).includes(c.shop + c.id)); held[k] = list.filter(c => !ok[k].includes(c)); }
   const veg = ["spinach", "broccoli", "peas"], can = m => Object.keys(m.use).every(k => ok[k]?.length || veg.includes(k) || k === "seeds");
-  const all0 = mealsFor(h).filter(can), pool = [...all0.filter(m => !skip.includes(m.id)), ...all0.filter(m => skip.includes(m.id))], meals = [];
+  const fits = mealsFor(h).filter(can), keep = fits.filter(m => !skip.includes(m.id)), meals = [];
+  const pool = keep.length >= Math.min(4, o.dinners) ? keep : [...keep, ...fits.filter(m => skip.includes(m.id))];
   while (meals.length < o.dinners && pool.length) meals.push(pool.shift());
-  for (let i = 0; meals.length && meals.length < o.dinners; i++) meals.push(meals[i]); // not enough different dinners, so cook some twice
+  for (let i = 0; meals.length && meals.length < o.dinners; i++) meals.push(meals[i]); // go round again once every dinner has been used
   const { need, fresh } = amounts(meals, o, h), local = new Set(fresh), missing = [];
   const shops = Object.keys(SHOPS).filter(s => SHOPS[s].country === h.country && (!o.shops || o.shops.includes(s)));
   let best = null;
@@ -158,22 +166,22 @@ function planWith(found, h, o, changes, skip) {
     const use = shops.filter((_, i) => mask >> i & 1); let cost = use.length * 12; const lines = [];
     for (const [k, want] of Object.entries(need)) {
       const c = (ok[k] || []).filter(x => use.includes(x.shop)).sort((a, b) => worth(a, want, o.care) - worth(b, want, o.care))[0];
-      if (c) { lines.push({ key: k, want, c, n: packs(c, want) }); cost += worth(c, want, o.care); } else if ((ok[k] || []).length) cost += 60;
+      if (c) { const [n, later] = split(k, c, want, o.weeks); lines.push({ key: k, want, c, n, later }); cost += worth(c, want, o.care); } else if ((ok[k] || []).length) cost += 60;
     }
     if (lines.length && (!best || cost < best.cost)) best = { cost, lines, use };
   }
   let lines = best ? best.lines : [];
   for (const l of lines) { // the person's own swaps and amounts win
-    const w = changes.swap?.[l.key], c = w && ok[l.key].find(x => x.shop + x.id === w); if (c) { l.c = c; l.n = packs(c, l.want); }
-    if (changes.n?.[l.key] != null) l.n = changes.n[l.key];
+    const w = changes.swap?.[l.key], c = w && ok[l.key].find(x => x.shop + x.id === w); if (c) { l.c = c; [l.n, l.later] = split(l.key, c, l.want, o.weeks); }
+    if (changes.n?.[l.key] != null) { l.n = changes.n[l.key]; if (!l.n) l.later = 0; }
   }
   lines = lines.filter(l => l.n > 0);
-  const limit = o.budget * (1 - FRESH_SHARE), total = () => lines.reduce((t, l) => t + l.c.price * l.n, 0), trimmed = [];
+  const limit = o.budget * (1 - FRESH_SHARE), total = () => lines.reduce((t, l) => t + l.c.price * (l.n + l.later), 0), trimmed = [];
   while (o.budget > 0 && total() > limit) {
     let pick = null;
     for (const l of lines) { if (changes.swap?.[l.key] || changes.n?.[l.key] != null) continue;
-      for (const c of ok[l.key]) if (best.use.includes(c.shop)) { const save = l.c.price * l.n - c.price * packs(c, l.want); if (save > .5 && (!pick || save > pick.save)) pick = { l, c, save }; } }
-    if (pick) { trimmed.push(`Cheaper ${NEEDS[pick.l.key].label.toLowerCase()}`); pick.l.c = pick.c; pick.l.n = packs(pick.c, pick.l.want); continue; }
+      for (const c of ok[l.key]) if (best.use.includes(c.shop)) { const save = l.c.price * (l.n + l.later) - c.price * packs(c, l.want); if (save > .5 && (!pick || save > pick.save)) pick = { l, c, save }; } }
+    if (pick) { trimmed.push(`Cheaper ${NEEDS[pick.l.key].label.toLowerCase()}`); pick.l.c = pick.c; [pick.l.n, pick.l.later] = split(pick.l.key, pick.c, pick.l.want, o.weeks); continue; }
     const extra = OPTIONAL.map(k => lines.find(l => l.key === k)).find(l => l && changes.n?.[l.key] == null);
     if (!extra) break;
     trimmed.push(`Left out ${NEEDS[extra.key].label.toLowerCase()}`); lines = lines.filter(l => l !== extra);
@@ -186,5 +194,5 @@ function planWith(found, h, o, changes, skip) {
   return { meals, lines, options: ok, local: [...local], missing, total: total(), limit, over: o.budget > 0 && total() > limit, trimmed: [...new Set(trimmed)], checked: all.length, kept: all.filter(c => c.verdict !== "OK" || c.below.length).length };
 }
 function carts(lines) { const by = {}; for (const l of lines) (by[l.c.shop] ??= []).push(l); return by; }
-const cartLink = (shop, lines) => `https://${shop}/cart/${lines.map(l => `${l.c.id}:${l.n}`).join(",")}?storefront=true`;
+const cartLink = (shop, lines, count = "n") => `https://${shop}/cart/${lines.map(l => `${l.c.id}:${l[count]}`).join(",")}?storefront=true`;
 const searchQuery = keys => `{${keys.map(k => `${k}:search(query:${JSON.stringify(NEEDS[k].q)},first:8,types:PRODUCT,unavailableProducts:HIDE){nodes{... on Product{title vendor handle description requiresSellingPlan featuredImage{url(transform:{maxWidth:320,maxHeight:320})} variants(first:3){nodes{id title availableForSale price{amount}}}}}}`).join(" ")}}`;

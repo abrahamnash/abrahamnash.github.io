@@ -1,6 +1,6 @@
 # How it was tested
 
-Results for version 0.3.0, on 27 December 2026. The tests cover the checker, which is the code that decides what may go in a cart.
+Results for version 0.4.0, on 27 December 2026. The tests cover the checker, which is the code that decides what may go in a cart.
 
 | Test | What it checks | Result |
 | --- | --- | --- |
@@ -10,9 +10,9 @@ Results for version 0.3.0, on 27 December 2026. The tests cover the checker, whi
 | How people describe allergies | "milk and eggs", "penuts", "not sure" | 44 of 44 |
 | Random labels | An allergen hidden at random in made-up labels, plus typos | No misses in the last 90,000 |
 | Web page's copy of the checker | 6,000 random products and households, compared with the main checker | Identical every time |
-| Web page's planner | 400 random households, budgets and switches, using real shop listings | Nothing in a cart that the main checker keeps out |
+| Web page's planner | 400 random households, budgets, switches and lengths of shop, using real shop listings | Nothing in a cart that the main checker keeps out |
 | Supplements | Every listing against the adult daily limits, allergies and children's products | Nothing too strong or unsuitable in a cart |
-| Safety to install | No network, hidden text, extra programs or unknown links | All 9 checks pass |
+| Safety to install | No network, hidden text, extra programs or unknown links | All 10 checks pass |
 | Unit tests | Life-stage rules, switches, budgets, carts, bad files | All pass |
 
 ## Read these scores with care

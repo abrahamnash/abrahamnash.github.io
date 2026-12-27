@@ -1,14 +1,18 @@
 # Household Shopper
 
-**A week of functional medicine groceries, checked for your allergies and budget, already in the cart.**
+**A week, two weeks or a month of functional medicine groceries, checked for your allergies and budget, already in the cart.**
 
 Say who's at home, what must be kept out and what you can spend. It plans the meals, finds real products, reads every label and fills the carts. You choose delivery and pay. For Canada and the USA.
 
-> Early version, 0.3. It reads labels, and labels can be wrong or out of date. Always read the pack before anyone with an allergy eats it. It isn't medical advice, and no allergist or dietitian has reviewed it yet.
+> Early version, 0.4. It reads labels, and labels can be wrong or out of date. Always read the pack before anyone with an allergy eats it. It isn't medical advice, and no allergist or dietitian has reviewed it yet.
+
+**[Open Household Shopper](https://abrahamnash.github.io/household-shopper/)**
+
+[![Seven illustrated dinner plates above the form](docs/preview.png)](https://abrahamnash.github.io/household-shopper/)
 
 ## Two ways to use it
 
-**In your browser, with no account.** Download [`docs/index.html`](docs/index.html) and open it. Choose **Food** or **Supplements**, answer a few questions, press **Fill my carts**, then open each cart and pay at the shop. It works with Goodness Me! and La Moisson in Canada, and Vitacost and US Wellness Meats in the USA.
+**In your browser, with no account.** [Open the page](https://abrahamnash.github.io/household-shopper/). Choose **Food** or **Supplements**, answer a few questions, press **Fill my carts**, then open each cart and pay at the shop. It works with Goodness Me! and La Moisson in Canada, and Vitacost and US Wellness Meats in the USA.
 
 **With Claude.** The plugin can use any shop, plan around what's in your cupboard, and look for local farms. In Claude Code:
 
@@ -39,7 +43,7 @@ You can also add allergies for one person, and any other food by name.
 
 ## What goes in the cart
 
-Vegetables first, protein at every meal, beans, seeds and olive oil. Fish is wild and low in mercury, and meat and eggs are grass-fed or pasture-raised where possible. No added sugar, artificial additives or refined seed oils. Household items are fragrance-free. Part of the budget is kept back for fresh vegetables, which are better bought nearby.
+Vegetables first, protein at every meal, beans, seeds and olive oil. Fish is wild and low in mercury, and meat and eggs are grass-fed or pasture-raised where possible. No added sugar, artificial additives or refined seed oils. Household items are fragrance-free. Part of the budget is kept back for fresh vegetables, which are better bought nearby. A month's shop puts eggs, yogurt and tofu in a second, smaller cart for two weeks later, because they won't keep.
 
 This is a way of choosing food, not a treatment. The case for vegetables, beans, fish and olive oil is strong. The case for avoiding seed oils and always buying organic is weaker.
 
@@ -83,6 +87,18 @@ The checker can't go online, change files or run other programs, and nothing sta
 ## Is it any good?
 
 See [how it was tested](docs/TESTING.md) for the scores, the mistakes it made and what is still untested.
+
+## What's in this repository
+
+| Folder | What it holds |
+| --- | --- |
+| `docs/` | The finished web page, and how everything was tested |
+| `web/` | The parts the page is built from: checker, planner, supplements, drawings, fonts |
+| `skills/` | What Claude follows when you use the plugin |
+| `scripts/` | The checker the plugin runs, and its lists of allergens and food rules |
+| `tests/`, `evals/` | Safety tests, tricky labels and real shop listings |
+| `examples/` | A made-up household and basket |
+| `tools/` | Builds `docs/index.html` from `web/` |
 
 ## Your privacy
 
