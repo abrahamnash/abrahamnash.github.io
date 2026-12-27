@@ -79,11 +79,23 @@ class Planner(unittest.TestCase):
         self.assertLess(two * 1.5, month)
         self.assertLess(month, week * 4.3)
 
+    def test_enough_is_bought_even_when_a_shop_hides_the_size(self):
+        node = {"title": "Valley - Organic Chicken Legs, Back Attached", "vendor": "Valley", "handle": "x", "description": "Organic.",
+                "variants": {"nodes": [{"id": "a/9", "title": "Default Title", "availableForSale": True, "price": {"amount": "16.51"}}]}}
+        h = {"country": "CA", "switches": [], "people": [{"name": "You", "age": 30}]}
+        o = {"people": 4, "weeks": 30 / 7, "dinners": 30, "budget": 5000, "care": 1, "breakfast": True, "lunch": True, "home": []}
+        items = [x for x in LISTINGS if x["key"] != "chicken"] + [{"shop": "goodnessme.ca", "key": "chicken", "node": node}]
+        data = {"a": L.ALLERGENS, "l": L.LIFE, "p": L.PLAIN, "w": sorted(L.LABEL_WORDS), "cases": [(h, o, False)], "items": items}
+        got = json.loads(subprocess.run(["node", "-e", RUN, str(ROOT / "web")], input=json.dumps(data), capture_output=True, text=True).stdout)[0]
+        line = next(x for x in got["lines"] if x["key"] == "chicken")
+        self.assertEqual(line["n"], 3)  # 3 dinners for 4 people is 2.4 kg
+        self.assertIn("Pack size not shown", line["note"])
+
     def test_reads_pack_sizes(self):
         code = "const fs=require('fs');const S=new Function(fs.readFileSync(process.argv[1],'utf8')+';return sizeOf')();console.log(JSON.stringify(JSON.parse(process.argv[2]).map(x=>S(...x))))"
-        asked = [["Hens, 6 Extra Large Eggs", "count"], ["Eggs, 12 one", "count"], ["Tissue, 12 Double Rolls", "count"], ["Oats, 32 oz (907 g)"], ["Beef - 1 lb."], ["Beans, 540ml"]]
+        asked = [["Hens, 6 Extra Large Eggs", "count"], ["Eggs, 12 one", "count"], ["Large Eggs, 12", "count"], ["Tissue, 12 Double Rolls", "count"], ["Oats, 32 oz (907 g)"], ["Beef - 1 lb."], ["Beans, 540ml"]]
         r = subprocess.run(["node", "-e", code, str(ROOT / "web/shop.js"), json.dumps(asked)], capture_output=True, text=True)
-        self.assertEqual(json.loads(r.stdout), [6, 12, 12, 907, 454, 540], r.stderr)
+        self.assertEqual(json.loads(r.stdout), [6, 12, 12, 12, 907, 454, 540], r.stderr)
 
     def test_budget_is_kept_or_flagged(self):
         for (h, o, _), p in zip(self.cases, self.out):

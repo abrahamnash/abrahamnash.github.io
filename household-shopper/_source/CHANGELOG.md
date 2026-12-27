@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.1
+
+- Buys enough for the whole period when a shop doesn't show the pack size, and says the size needs checking.
+
 ## 0.4.0
 
 - Shop for a week, two weeks or a month instead of a number of dinners.

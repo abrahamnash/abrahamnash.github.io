@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-+qhYWFv37hLUgfdXJL0Hc1YT5Aakaz9JMp64I5pvqZ8='; style-src 'sha256-4pF18WBsj+TM4w6FxVkhaxQNU258g5eNucvc5KSMEAo='; connect-src https://goodnessme.ca https://lamoisson.com https://www.vitacost.com https://grasslandbeef.com; img-src https://cdn.shopify.com; font-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-l/uCu1iZMjdj2XIdfTn8onku9IakhKPJtui8PV+fFck='; style-src 'sha256-4pF18WBsj+TM4w6FxVkhaxQNU258g5eNucvc5KSMEAo='; connect-src https://goodnessme.ca https://lamoisson.com https://www.vitacost.com https://grasslandbeef.com; img-src https://cdn.shopify.com; font-src data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Household Shopper</title>
 <meta name="description" content="A week, two weeks or a month of functional medicine groceries, checked for your allergies and budget, already in real shop carts. Canada and USA.">
@@ -435,6 +435,8 @@ const NEEDS = {
   tp: { label: "Toilet paper", q: "bamboo toilet paper", must: /toilet paper|bath(room)? tissue|\bTP\b/i, not: /holder|spray/i, home: true, unit: "count", g: 1 },
   towels: { label: "Paper towels", q: "bamboo paper towels", must: /paper towel/i, not: /holder|reusable/i, home: true, unit: "count", g: .5 },
   storage: { label: "Glass food containers", q: "glass food storage container", must: /glass.*(container|jar|storage)|(container|storage).*glass/i, not: /candle|baby/i, home: true, unit: "count", g: .1 } };
+// When a shop doesn't give a size, a usual pack is assumed and the person is told. Assuming one pack is enough would leave a big shop short.
+const USUAL = { eggs: 12, chicken: 800, beef: 450, salmon: 160, sardines: 120, tofu: 350, oil: 500, rice: 900, seeds: 250, berries: 400, yogurt: 750, spinach: 300, broccoli: 300, peas: 350, tp: 4, towels: 2, dish: 700, laundry: 1500, hand: 500, cleaner: 800 };
 // Soaps and cleaners must say they have no fragrance.
 const MILD = /fragrance.?free|unscented|free (&|and) clear/i;
 const NEVER = /\bseeds? packet|west coast seeds|capsules?|softgels?|tablets?|vegcaps|\bcaps\b|supplement|protein powder|\bpowder\b|\bdogs?\b|\bcats?\b|\bpets?\b|\bchips?\b|\bsoup\b|\bjuice\b|\bflou?r\b|essential oil|tincture|extract|\bcand(y|ied)\b|\bbaby\b|dehydrated|freeze.?dried|puree|muffin|granola|crackers?\b/i;
@@ -468,7 +470,7 @@ const GOOD = [["organic", /\borganic\b/i, 1], ["grass-fed", /grass.?(fed|finishe
 const photoUrl = p => /^https:\/\/cdn\.shopify\.com\//.test(p.featuredImage?.url || "") ? p.featuredImage.url : "";
 function sizeOf(text, unit) {
   const t = text.replace(/,(?=\d{3})/g, "");
-  if (unit === "count") { const m = /(\d+)\s*(?:-|\s)?(?:(?:extra|double|mega|x|xl)[- ]?)*(?:count|ct|eggs?|rolls?|pk|pack|large|medium|pc|pieces|one|units?)\b/i.exec(t); return m ? +m[1] : null; }
+  if (unit === "count") { const m = /(\d+)\s*(?:-|\s)?(?:(?:extra|double|mega|x|xl)[- ]?)*(?:count|ct|eggs?|rolls?|pk|pack|large|medium|pc|pieces|one|units?)\b/i.exec(t) || /\beggs?\W+(\d{1,2})\b/i.exec(t); return m ? +m[1] : null; }
   const multi = /(\d+)\s*[x×]\s*(\d+(?:\.\d+)?)\s*(kg|g|ml|l)\b/i.exec(t), F = { kg: 1000, g: 1, ml: 1, l: 1000, lb: 454, lbs: 454, oz: 28.35 };
   if (multi) return multi[1] * multi[2] * F[multi[3].toLowerCase()];
   const m = /(\d+(?:\.\d+)?)\s*(kg|g|ml|l)\b/i.exec(t) || /(\d+(?:\.\d+)?)\s*(?:fl\.?\s*)?(lbs?|oz)\b/i.exec(t);
@@ -510,10 +512,11 @@ function consider(gate, h, key, shop, p, today) {
   // With no allergy in the house, a missing ingredient list is shown to the person instead of stopping the item.
   let note = "";
   if (r.verdict === "ASK" && r.reasons.filter(x => x.verdict === "ASK").every(x => x.person_can_settle && /ingredient/i.test(x.why))) { r = { ...r, verdict: "OK" }; note = "The shop doesn't show an ingredient list."; }
-  const size = sizeOf(full, n.unit) || sizeOf(p.description.slice(0, 200), n.unit), dried = n.bean && !/\bml\b/i.test(full.replace(/\d+/g, "")) && !/water/i.test(ingredients) && !/\bcan(ned|s)?\b/i.test(full + p.description);
+  const known = sizeOf(full, n.unit) || sizeOf(p.description.slice(0, 200), n.unit), size = known || (key === "storage" ? null : USUAL[key] || 400), dried = n.bean && !/\bml\b/i.test(full.replace(/\d+/g, "")) && !/water/i.test(ingredients) && !/\bcan(ned|s)?\b/i.test(full + p.description);
   if (dried) note = [note, "Dried, so soak them the night before."].filter(Boolean).join(" ");
+  if (!known && size) note = [note, "Pack size not shown, so check the amount."].filter(Boolean).join(" ");
   const below = STANDARDS.filter(([, re]) => re.test(ingredients) && !n.home).map(([w]) => w), good = GOOD.filter(([, re]) => re.test(full + " " + (n.home ? p.description : p.description.slice(0, 600)))).map(([w, , s]) => [w, s]);
-  return { key, shop, id: v.id.split("/").pop(), name: full, brand: p.vendor || "", price: +v.price.amount, img: photoUrl(p), size: size && dried ? size * 2.4 : size, url: item.label_source,
+  return { key, shop, id: v.id.split("/").pop(), name: full, brand: p.vendor || "", price: +v.price.amount, img: photoUrl(p), size: size && dried ? size * 2.4 : size, known: !!known, url: item.label_source,
     verdict: r.verdict, why: r.reasons.filter(x => x.verdict === r.verdict && x.verdict !== "OK").map(x => x.why), note, below, good: good.map(g => g[0]), score: good.reduce((t, g) => t + g[1], 0) };
 }
 
@@ -533,7 +536,7 @@ function split(k, c, want, weeks) {
   const now = packs(c, want * KEEPS / weeks); return [now, Math.max(0, packs(c, want) - now)];
 }
 // care: 0 lowest cost, 1 balanced, 2 best quality
-const worth = (c, want, care) => c.price * packs(c, want) * Math.max(.35, 1 - [0, .18, .34][care] * c.score) + (c.size ? 0 : 1);
+const worth = (c, want, care) => c.price * packs(c, want) * Math.max(.35, 1 - [0, .18, .34][care] * c.score) + (c.known ? 0 : 2);
 
 // Vegetables are the biggest part of this way of eating and are mostly bought fresh, so part of the budget is kept back.
 const FRESH_SHARE = .2;

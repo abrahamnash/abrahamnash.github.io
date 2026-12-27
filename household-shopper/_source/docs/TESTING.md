@@ -1,6 +1,6 @@
 # How it was tested
 
-Results for version 0.4.0, on 27 December 2026. The tests cover the checker, which is the code that decides what may go in a cart.
+Results for version 0.4.1, on 27 December 2026. The tests cover the checker, which is the code that decides what may go in a cart.
 
 | Test | What it checks | Result |
 | --- | --- | --- |
@@ -39,6 +39,7 @@ On 27 December 2026 the web page's searches ran against all four shops, and a ca
 
 - Plain lentils, quinoa and flax with no gluten-free claim passed for coeliac disease. They are now held.
 - The planner put sardines in olive oil in the cart as the olive oil.
+- A month's shop held one box of eggs and one pack of chicken, because the shop didn't state the size clearly. A usual size is now assumed, and the page says so.
 
 ## Not tested yet
 
